@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Start Review: {{ lesson.title }} - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Start Review: {{ lesson.title }}</h1>
+
+<div class="card">
+    <h2>Lesson Content Preview</h2>
+    <div class="lesson-content">{{ lesson.content[:500] }}{% if lesson.content|length > 500 %}...{% endif %}</div>
+</div>
+
+<form action="/lessons/{{ lesson.id }}/review" method="post">
+    <div>
+        <label for="question_count">Number of questions</label>
+        <input type="number" id="question_count" name="question_count" value="5" min="1" max="20" required>
+    </div>
+    <button type="submit" class="btn btn-success">Generate Questions</button>
+</form>
+
+<p><a href="/lessons/{{ lesson.id }}">Back to Lesson</a></p>
+{% endblock %}

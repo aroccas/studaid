@@ -1,0 +1,75 @@
+import httpx
+import json
+from app.config import get_settings
+
+settings = get_settings()
+
+
+async def generate_questions(lesson_content: str, count: int) -> list[dict]:
+    prompt = f"""You are a helpful teaching assistant. Based on the following lesson content, generate {count} questions to test the learner's understanding.
+
+Return ONLY valid JSON in this exact format:
+{{"questions": [{{"question": "...", "correct_answer": "..."}}]}}
+
+Each question should test understanding of key concepts from the lesson. Make questions clear and specific. The correct_answer should be a complete, correct response.
+
+LESSON CONTENT:
+{lesson_content}
+
+Return ONLY the JSON, no additional text."""
+
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        response = await client.post(
+            f"{settings.llm_base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {settings.llm_api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": settings.llm_model,
+                "messages": [
+                    {"role": "system", "content": "You are a helpful teaching assistant that generates quiz questions."},
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": 0.7,
+            },
+        )
+        response.raise_for_status()
+        data = response.json()
+        content = data["choices"][0]["message"]["content"]
+        parsed = json.loads(content.strip())
+        return parsed["questions"]
+
+
+async def grade_answer(question: str, correct_answer: str, user_answer: str) -> dict:
+    prompt = f"""You are grading a learner's answer to a question.
+
+QUESTION: {question}
+CORRECT ANSWER: {correct_answer}
+LEARNER'S ANSWER: {user_answer}
+
+Evaluate whether the learner's answer is correct or incorrect. Be fair and generous - if the meaning is correct even if worded differently, consider it correct.
+
+Return ONLY valid JSON in this format:
+{{"correct": true or false, "explanation": "Brief explanation of why it's correct or incorrect, and what the learner should know."}}"""
+
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        response = await client.post(
+            f"{settings.llm_base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {settings.llm_api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": settings.llm_model,
+                "messages": [
+                    {"role": "system", "content": "You are a fair and helpful grading assistant."},
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": 0.3,
+            },
+        )
+        response.raise_for_status()
+        data = response.json()
+        content = data["choices"][0]["message"]["content"]
+        return json.loads(content.strip())

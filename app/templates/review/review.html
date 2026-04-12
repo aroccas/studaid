@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Review: {{ lesson.title }} - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Review: {{ lesson.title }}</h1>
+<p>Answer the following {{ questions|length }} questions.</p>
+
+<div class="card">
+    <h2>Lesson Content</h2>
+    <div class="lesson-content">{{ lesson.content }}</div>
+</div>
+
+<form id="review-form" method="post" action="/review/{{ review_session.id }}">
+    <input type="hidden" name="answers_json" id="answers_json">
+    
+    {% for question in questions %}
+    <div class="question-block">
+        <h3>Question {{ loop.index }}</h3>
+        <p>{{ question.question_text }}</p>
+        <label for="answer_{{ question.id }}">Your Answer</label>
+        <textarea id="answer_{{ question.id }}" name="answer_{{ question.id }}" rows="3" required></textarea>
+    </div>
+    {% endfor %}
+    
+    <button type="submit" class="btn btn-success">Submit Answers</button>
+</form>
+
+<script>
+document.getElementById('review-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const form = this;
+    const answers = {};
+    {% for question in questions %}
+    answers['{{ question.id }}'] = document.getElementById('answer_{{ question.id }}').value;
+    {% endfor %}
+    document.getElementById('answers_json').value = JSON.stringify(answers);
+    form.submit();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Select Username - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Welcome to {{ config.app_name }}</h1>
+<p>Please enter your username to continue.</p>
+
+<form action="/auth/set-username" method="post">
+    <div>
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" maxlength="50" required autofocus>
+    </div>
+    <button type="submit" class="btn">Continue</button>
+</form>
+{% endblock %}

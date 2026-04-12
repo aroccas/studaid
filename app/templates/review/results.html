@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Results: {{ lesson.title }} - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Review Results: {{ lesson.title }}</h1>
+
+<div class="stats">
+    <div class="stat-box">
+        <div class="number">{{ correct_count }}/{{ total_count }}</div>
+        <div class="label">Correct</div>
+    </div>
+</div>
+
+{% for question in questions %}
+<div class="question-block">
+    <h3>Question {{ loop.index }}</h3>
+    <p><strong>{{ question.question_text }}</strong></p>
+    
+    {% for answer in question.answers %}
+    <p><strong>Your Answer:</strong> {{ answer.user_answer }}</p>
+    <p class="{% if answer.is_correct %}result-correct{% else %}result-incorrect{% endif %}">
+        {% if answer.is_correct %}Correct{% else %}Incorrect{% endif %}
+    </p>
+    <p><strong>Correct Answer:</strong> {{ question.correct_answer }}</p>
+    {% if answer.llm_explanation %}
+    <div class="explanation">
+        <strong>Explanation:</strong> {{ answer.llm_explanation }}
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endfor %}
+
+<p>
+    <a href="/lessons/{{ lesson.id }}/review" class="btn">Review Again</a>
+    <a href="/" class="btn btn-secondary">Back to Dashboard</a>
+</p>
+{% endblock %}

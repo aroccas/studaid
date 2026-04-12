@@ -1,0 +1,177 @@
+from fastapi import APIRouter, Depends, HTTPException, Request, Form
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from app.database import get_db
+from app.models import Lesson, ReviewSession, Question, Answer, User
+from app.routers.auth import require_user
+from app.llm import generate_questions, grade_answer
+from datetime import datetime
+import json
+from app.config import get_settings
+
+settings = get_settings()
+from jinja2 import Environment, FileSystemLoader
+jinja_env = Environment(loader=FileSystemLoader("app/templates"))
+
+
+def render_template(template_name: str, context: dict) -> str:
+    template = jinja_env.get_template(template_name)
+    return template.render(context, config=settings)
+
+
+router = APIRouter()
+
+
+@router.get("/lessons/{lesson_id}/review", response_class=HTMLResponse)
+async def start_review_form(
+    request: Request,
+    lesson_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    result = await db.execute(select(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
+    lesson = result.scalar_one_or_none()
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return render_template("review/start.html", {"lesson": lesson, "user": user})
+
+
+@router.post("/lessons/{lesson_id}/review")
+async def start_review(
+    request: Request,
+    lesson_id: int,
+    question_count: int = Form(default=5, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    result = await db.execute(select(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
+    lesson = result.scalar_one_or_none()
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+
+    session = ReviewSession(user_id=user.id, lesson_id=lesson.id, question_count=question_count, status="in_progress")
+    db.add(session)
+    await db.commit()
+    await db.refresh(session)
+
+    try:
+        questions_data = await generate_questions(lesson.content, question_count)
+    except Exception as e:
+        session.status = "failed"
+        await db.commit()
+        raise HTTPException(status_code=500, detail=f"Failed to generate questions: {str(e)}")
+
+    for q in questions_data:
+        question = Question(session_id=session.id, question_text=q["question"], correct_answer=q["correct_answer"])
+        db.add(question)
+    await db.commit()
+
+    return RedirectResponse(url=f"/review/{session.id}", status_code=303)
+
+
+@router.get("/review/{session_id}", response_class=HTMLResponse)
+async def get_review_session(
+    request: Request,
+    session_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    result = await db.execute(
+        select(ReviewSession)
+        .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)
+        .options(selectinload(ReviewSession.lesson), selectinload(ReviewSession.questions))
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    answers_result = await db.execute(
+        select(Answer).where(Answer.question_id.in_([q.id for q in session.questions]))
+    )
+    answers = {a.question_id: a for a in answers_result.scalars().all()}
+
+    return render_template("review/review.html", {
+        "review_session": session,
+        "lesson": session.lesson,
+        "questions": session.questions,
+        "answers": answers,
+        "user": user,
+    })
+
+
+@router.post("/review/{session_id}")
+async def submit_review(
+    request: Request,
+    session_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    result = await db.execute(
+        select(ReviewSession)
+        .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)
+        .options(selectinload(ReviewSession.questions))
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    if session.status == "completed":
+        return RedirectResponse(url=f"/review/{session_id}", status_code=303)
+
+    form_data = await request.form()
+    answers_raw = form_data.get("answers_json")
+    if not answers_raw:
+        raise HTTPException(status_code=400, detail="No answers submitted")
+    answers_data = json.loads(answers_raw)
+
+    for question in session.questions:
+        user_answer_text = answers_data.get(str(question.id), "")
+        if not user_answer_text:
+            continue
+
+        grading = await grade_answer(question.question_text, question.correct_answer, user_answer_text)
+
+        answer = Answer(
+            question_id=question.id,
+            user_answer=user_answer_text,
+            is_correct=grading["correct"],
+            llm_explanation=grading["explanation"],
+        )
+        db.add(answer)
+
+    session.status = "completed"
+    session.completed_at = datetime.utcnow()
+    await db.commit()
+
+    return RedirectResponse(url=f"/review/{session_id}/results", status_code=303)
+
+
+@router.get("/review/{session_id}/results", response_class=HTMLResponse)
+async def get_review_results(
+    request: Request,
+    session_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    result = await db.execute(
+        select(ReviewSession)
+        .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)
+        .options(selectinload(ReviewSession.lesson), selectinload(ReviewSession.questions).selectinload(Question.answers))
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    correct_count = sum(1 for q in session.questions for a in q.answers if a.is_correct)
+    total_count = len(session.questions)
+
+    return render_template("review/results.html", {
+        "review_session": session,
+        "lesson": session.lesson,
+        "questions": session.questions,
+        "correct_count": correct_count,
+        "total_count": total_count,
+        "user": user,
+    })

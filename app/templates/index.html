@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Welcome, {{ user.username }}</h1>
+
+<div class="stats">
+    <div class="stat-box">
+        <div class="number">{{ stats.lessons_count }}</div>
+        <div class="label">Lessons</div>
+    </div>
+    <div class="stat-box">
+        <div class="number">{{ stats.sessions_count }}</div>
+        <div class="label">Review Sessions</div>
+    </div>
+    <div class="stat-box">
+        <div class="number">{{ stats.completed_count }}</div>
+        <div class="label">Completed</div>
+    </div>
+</div>
+
+<h2>Recent Lessons</h2>
+{% if recent_lessons %}
+<ul class="lesson-list">
+    {% for lesson in recent_lessons %}
+    <li>
+        <h3><a href="/lessons/{{ lesson.id }}">{{ lesson.title }}</a></h3>
+        <div class="lesson-meta">Updated {{ lesson.updated_at.strftime('%Y-%m-%d %H:%M') }}</div>
+        <div class="actions">
+            <a href="/lessons/{{ lesson.id }}/review" class="btn">Review</a>
+            <a href="/lessons/{{ lesson.id }}/edit" class="btn btn-secondary">Edit</a>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>No lessons yet. <a href="/lessons/new">Create your first lesson</a></p>
+{% endif %}
+
+<p><a href="/lessons/new" class="btn">Create New Lesson</a></p>
+{% endblock %}

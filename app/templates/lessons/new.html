@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}New Lesson - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Create New Lesson</h1>
+
+<form action="/lessons" method="post">
+    <div>
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" maxlength="200" required autofocus>
+    </div>
+    <div>
+        <label for="content">Content (Markdown supported)</label>
+        <textarea id="content" name="content" required placeholder="Enter your lesson content here. Use --- to separate explanation from exercises."></textarea>
+    </div>
+    <button type="submit" class="btn">Create</button>
+</form>
+
+<p><a href="/lessons">Back to Lessons</a></p>
+{% endblock %}
