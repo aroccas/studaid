@@ -1,16 +1,17 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Depends
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
+from sqlalchemy.orm import selectinload
 from jinja2 import Environment, FileSystemLoader
 from app.config import get_settings
 from app.database import init_db, get_db
 from app.models import Lesson, ReviewSession, User
 from app.routers.auth import get_current_user
-from app.routers import lessons, review, auth
+from app.routers import lessons, review, auth, subjects
 
 settings = get_settings()
 jinja_env = Environment(loader=FileSystemLoader("app/templates"))
@@ -31,6 +32,7 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=settings.session_secret)
 app.include_router(auth.router)
 app.include_router(lessons.router)
+app.include_router(subjects.router)
 app.include_router(review.router)
 
 
@@ -38,7 +40,7 @@ app.include_router(review.router)
 async def dashboard(request: Request, db: AsyncSession = Depends(get_db)):
     user = await get_current_user(request, db)
     if not user:
-        return render_template("auth/username.html", {})
+        return RedirectResponse(url="/auth/login", status_code=303)
 
     lessons_result = await db.execute(
         select(func.count(Lesson.id)).where(Lesson.user_id == user.id)
@@ -59,7 +61,11 @@ async def dashboard(request: Request, db: AsyncSession = Depends(get_db)):
     completed_count = completed_result.scalar() or 0
 
     recent_result = await db.execute(
-        select(Lesson).where(Lesson.user_id == user.id).order_by(Lesson.updated_at.desc()).limit(5)
+        select(Lesson)
+        .where(Lesson.user_id == user.id)
+        .options(selectinload(Lesson.subject))
+        .order_by(Lesson.updated_at.desc())
+        .limit(5)
     )
     recent_lessons = recent_result.scalars().all()
 

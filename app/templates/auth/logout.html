@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Logged Out - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 50px auto; text-align: center;">
+    <h1>Logged Out</h1>
+    <p>You have been successfully logged out.</p>
+    <a href="/auth/login" class="btn">Login Again</a>
+</div>
+{% endblock %}

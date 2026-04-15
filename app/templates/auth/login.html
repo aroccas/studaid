@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Login - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 50px auto;">
+    <h1>Login</h1>
+    <p>Welcome back! Please enter your credentials.</p>
+
+    {% if error %}
+    <div class="flash flash-error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/auth/login" method="post">
+        <div>
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" maxlength="50" required autofocus>
+        </div>
+        <div>
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        <button type="submit" class="btn">Login</button>
+    </form>
+
+    <p style="margin-top: 20px; color: #666;">
+        Don't have an account? <a href="/auth/register">Register</a>
+    </p>
+</div>
+{% endblock %}

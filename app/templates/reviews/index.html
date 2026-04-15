@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}My Reviews - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>My Reviews</h1>
+
+{% if reviews %}
+<table style="width: 100%; border-collapse: collapse;">
+    <thead>
+        <tr style="text-align: left; border-bottom: 2px solid #ddd;">
+            <th style="padding: 10px;">Lesson</th>
+            <th style="padding: 10px;">Date</th>
+            <th style="padding: 10px;">Score</th>
+            <th style="padding: 10px;">Questions</th>
+            <th style="padding: 10px;">Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for review in reviews %}
+        <tr style="border-bottom: 1px solid #eee;">
+            <td style="padding: 10px;">
+                <a href="/lessons/{{ review.lesson_id }}">{{ review.lesson_title }}</a>
+            </td>
+            <td style="padding: 10px;">
+                {% if review.completed_at %}
+                    {{ review.completed_at.strftime('%Y-%m-%d %H:%M') }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+            <td style="padding: 10px;">
+                <span class="{% if review.correct_count == review.total_count %}result-correct{% else %}result-incorrect{% endif %}">
+                    {{ review.correct_count }}/{{ review.total_count }}
+                </span>
+            </td>
+            <td style="padding: 10px;">{{ review.question_count }}</td>
+            <td style="padding: 10px;">
+                <a href="/reviews/{{ review.id }}" class="btn">View</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No completed reviews yet. <a href="/lessons">Start reviewing a lesson</a></p>
+{% endif %}
+{% endblock %}

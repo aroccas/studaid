@@ -71,6 +71,69 @@ async def start_review(
     return RedirectResponse(url=f"/review/{session.id}", status_code=303)
 
 
+@router.get("/reviews", response_class=HTMLResponse)
+async def list_reviews(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    result = await db.execute(
+        select(ReviewSession)
+        .where(ReviewSession.user_id == user.id, ReviewSession.status == "completed")
+        .options(selectinload(ReviewSession.lesson), selectinload(ReviewSession.questions).selectinload(Question.answers))
+        .order_by(ReviewSession.completed_at.desc())
+    )
+    sessions = result.scalars().all()
+
+    reviews_data = []
+    for session in sessions:
+        correct_count = sum(1 for q in session.questions for a in q.answers if a.is_correct)
+        total_count = len(session.questions)
+        reviews_data.append({
+            "id": session.id,
+            "lesson_title": session.lesson.title,
+            "lesson_id": session.lesson.id,
+            "completed_at": session.completed_at,
+            "correct_count": correct_count,
+            "total_count": total_count,
+            "question_count": session.question_count,
+        })
+
+    return render_template("reviews/index.html", {
+        "reviews": reviews_data,
+        "user": user,
+    })
+
+
+@router.get("/reviews/{session_id}", response_class=HTMLResponse)
+async def get_past_review(
+    request: Request,
+    session_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    result = await db.execute(
+        select(ReviewSession)
+        .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)
+        .options(selectinload(ReviewSession.lesson), selectinload(ReviewSession.questions).selectinload(Question.answers))
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    correct_count = sum(1 for q in session.questions for a in q.answers if a.is_correct)
+    total_count = len(session.questions)
+
+    return render_template("reviews/detail.html", {
+        "review_session": session,
+        "lesson": session.lesson,
+        "questions": session.questions,
+        "correct_count": correct_count,
+        "total_count": total_count,
+        "user": user,
+    })
+
+
 @router.get("/review/{session_id}", response_class=HTMLResponse)
 async def get_review_session(
     request: Request,
@@ -86,6 +149,9 @@ async def get_review_session(
     session = result.scalar_one_or_none()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+
+    if session.status == "completed":
+        return RedirectResponse(url=f"/reviews/{session_id}", status_code=303)
 
     answers_result = await db.execute(
         select(Answer).where(Answer.question_id.in_([q.id for q in session.questions]))

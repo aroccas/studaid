@@ -8,6 +8,8 @@
 <p><a href="/lessons/new" class="btn">Create New Lesson</a></p>
 
 {% if lessons %}
+{% for subject, lessons in lessons|groupby('subject') %}
+<h2>{{ subject }}</h2>
 <ul class="lesson-list">
     {% for lesson in lessons %}
     <li>
@@ -23,6 +25,7 @@
     </li>
     {% endfor %}
 </ul>
+{% endfor %}
 {% else %}
 <p>No lessons yet. <a href="/lessons/new">Create your first lesson</a></p>
 {% endif %}

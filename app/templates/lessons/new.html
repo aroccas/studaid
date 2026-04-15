@@ -1,11 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}New Lesson - {{ config.app_name }}{% endblock %}
+{% block title %}{% if subject %}Create {{ subject.name }} Lesson{% else %}New Lesson{% endif %} - {{ config.app_name }}{% endblock %}
 
 {% block content %}
-<h1>Create New Lesson</h1>
+<h1>{% if subject %}Create {{ subject.name }} Lesson{% else %}Create New Lesson{% endif %}</h1>
 
+{% if subject %}
+<form action="/subjects/{{ subject.name|urlencode }}/new" method="post">
+{% else %}
 <form action="/lessons" method="post">
+    <div>
+        <label for="subject">Subject</label>
+        <input type="text" id="subject" name="subject" maxlength="100" required autofocus placeholder="e.g., Japanese, Math, Science">
+    </div>
+{% endif %}
     <div>
         <label for="title">Title</label>
         <input type="text" id="title" name="title" maxlength="200" required autofocus>
@@ -17,5 +25,5 @@
     <button type="submit" class="btn">Create</button>
 </form>
 
-<p><a href="/lessons">Back to Lessons</a></p>
+<p><a href="{% if subject %}/subjects/{{ subject.name|urlencode }}{% else %}/subjects{% endif %}">Back</a></p>
 {% endblock %}

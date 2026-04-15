@@ -19,7 +19,25 @@ class UserResponse(UserBase):
         from_attributes = True
 
 
+class SubjectBase(BaseModel):
+    name: str = Field(max_length=100)
+
+
+class SubjectCreate(SubjectBase):
+    pass
+
+
+class SubjectResponse(SubjectBase):
+    id: int
+    user_id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
 class LessonBase(BaseModel):
+    subject_id: int
     title: str = Field(max_length=200)
     content: str
 

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Subjects - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Subjects</h1>
+
+<p><button onclick="document.getElementById('new-subject-form').style.display='block';this.style.display='none';" class="btn">Create Subject</button></p>
+
+<div id="new-subject-form" style="display:none; margin-bottom: 20px;" class="card">
+    <h3>New Subject</h3>
+    <form action="/subjects/new" method="post">
+        <div>
+            <label for="subject">Subject Name</label>
+            <input type="text" id="subject" name="subject" maxlength="100" required autofocus placeholder="e.g., Japanese, Math, Science">
+        </div>
+        <button type="submit" class="btn">Create</button>
+        <button type="button" onclick="document.getElementById('new-subject-form').style.display='none';document.querySelector('.btn[onclick]').style.display='inline-block';" class="btn btn-secondary">Cancel</button>
+    </form>
+</div>
+
+{% if subjects %}
+<div class="subjects-grid">
+    {% for subject, lesson_count in subjects %}
+    <div class="subject-card">
+        <h2><a href="/subjects/{{ subject.name|urlencode }}">{{ subject.name }}</a></h2>
+        <p class="subject-meta">{{ lesson_count }} lesson{% if lesson_count != 1 %}s{% endif %}</p>
+        <div class="actions">
+            <a href="/subjects/{{ subject.name|urlencode }}/new" class="btn">Create Lesson</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p>No subjects yet. Create your first subject above!</p>
+{% endif %}
+{% endblock %}

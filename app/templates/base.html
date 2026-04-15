@@ -40,16 +40,23 @@
         .lesson-meta { color: #666; font-size: 0.85em; margin-top: 5px; }
         .actions { margin-top: 10px; }
         .actions a, .actions form { display: inline-block; margin-right: 10px; }
+        .subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+        .subject-card { background: #f9f9f9; padding: 20px; border-radius: 8px; }
+        .subject-card h2 { margin-bottom: 10px; }
+        .subject-card h2 a { color: #0066cc; text-decoration: none; }
+        .subject-card h2 a:hover { text-decoration: underline; }
+        .subject-meta { color: #666; margin-bottom: 15px; }
     </style>
 </head>
 <body>
     <header>
         <strong>{{ config.app_name }}</strong>
         {% if user %}
-        <nav>
+<nav>
             <a href="/">Dashboard</a>
-            <a href="/lessons">Lessons</a>
-            <span>{{ user.username }}</span>
+            <a href="/subjects">Subjects</a>
+            <a href="/reviews">Reviews</a>
+            <a href="/auth/logout">Logout</a>
         </nav>
         {% endif %}
     </header>

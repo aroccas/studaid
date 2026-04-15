@@ -4,6 +4,7 @@
 
 {% block content %}
 <h1>{{ lesson.title }}</h1>
+<p class="lesson-meta">Subject: <a href="/subjects/{{ lesson.subject.name|urlencode }}">{{ lesson.subject.name }}</a></p>
 <div class="lesson-content">{{ lesson.content }}</div>
 
 <p class="lesson-meta">Created {{ lesson.created_at.strftime('%Y-%m-%d %H:%M') }} | Updated {{ lesson.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
@@ -16,5 +17,41 @@
     </form>
 </div>
 
-<p><a href="/lessons">Back to Lessons</a></p>
+{% if reviews %}
+<h2>Review History</h2>
+<table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+    <thead>
+        <tr style="text-align: left; border-bottom: 2px solid #ddd;">
+            <th style="padding: 10px;">Date</th>
+            <th style="padding: 10px;">Score</th>
+            <th style="padding: 10px;">Questions</th>
+            <th style="padding: 10px;">Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for review in reviews %}
+        <tr style="border-bottom: 1px solid #eee;">
+            <td style="padding: 10px;">
+                {% if review.completed_at %}
+                    {{ review.completed_at.strftime('%Y-%m-%d %H:%M') }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+            <td style="padding: 10px;">
+                <span class="{% if review.correct_count == review.total_count %}result-correct{% else %}result-incorrect{% endif %}">
+                    {{ review.correct_count }}/{{ review.total_count }}
+                </span>
+            </td>
+            <td style="padding: 10px;">{{ review.question_count }}</td>
+            <td style="padding: 10px;">
+                <a href="/reviews/{{ review.id }}" class="btn">View</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<p><a href="/subjects/{{ lesson.subject.name|urlencode }}">Back to {{ lesson.subject.name }}</a></p>
 {% endblock %}
