@@ -21,6 +21,44 @@ def render_template(template_name: str, context: dict) -> str:
     return template.render(context, config=settings)
 
 
+async def get_review_context(db: AsyncSession, user_id: int, lesson_id: int) -> tuple[list[str], list[dict]]:
+    recent_questions: list[str] = []
+    failed_qa_pairs: list[dict] = []
+
+    recent_result = await db.execute(
+        select(Question.question_text)
+        .join(ReviewSession, Question.session_id == ReviewSession.id)
+        .where(
+            ReviewSession.user_id == user_id,
+            ReviewSession.lesson_id == lesson_id,
+            ReviewSession.status == "completed",
+        )
+        .order_by(ReviewSession.completed_at.desc())
+        .limit(settings.review_recent_questions_count)
+    )
+    recent_questions = [row[0] for row in recent_result.fetchall()]
+
+    failed_result = await db.execute(
+        select(Question.question_text, Question.correct_answer)
+        .join(ReviewSession, Question.session_id == ReviewSession.id)
+        .join(Answer, Answer.question_id == Question.id)
+        .where(
+            ReviewSession.user_id == user_id,
+            ReviewSession.lesson_id == lesson_id,
+            ReviewSession.status == "completed",
+            Answer.is_correct == False,
+        )
+        .order_by(ReviewSession.completed_at.desc())
+        .limit(settings.review_failed_qa_count)
+    )
+    failed_qa_pairs = [
+        {"question": row[0], "answer": row[1]}
+        for row in failed_result.fetchall()
+    ]
+
+    return recent_questions, failed_qa_pairs
+
+
 router = APIRouter()
 
 
@@ -88,8 +126,15 @@ async def start_review(
     await db.commit()
     await db.refresh(session)
 
+    recent_questions, failed_qa_pairs = await get_review_context(db, user.id, lesson.id)
+
     try:
-        questions_data = await generate_questions(lesson.content, question_count)
+        questions_data = await generate_questions(
+            lesson.content,
+            question_count,
+            recent_questions=recent_questions if recent_questions else None,
+            failed_qa_pairs=failed_qa_pairs if failed_qa_pairs else None,
+        )
     except Exception as e:
         session.status = "failed"
         await db.commit()
@@ -131,8 +176,35 @@ async def list_reviews(
             "question_count": session.question_count,
         })
 
+    accessible_subquery = select(Subject.id).where(
+        or_(
+            Subject.user_id == user.id,
+            Subject.id.in_(select(SubjectShare.subject_id).where(SubjectShare.shared_with_user_id == user.id))
+        )
+    )
+
+    reviewed_subquery = select(ReviewSession.lesson_id).where(
+        ReviewSession.user_id == user.id,
+        ReviewSession.status == "completed"
+    )
+
+    unreviewed_result = await db.execute(
+        select(Lesson, Subject.name)
+        .join(Subject, Lesson.subject_id == Subject.id)
+        .where(
+            Lesson.subject_id.in_(accessible_subquery),
+            ~Lesson.id.in_(reviewed_subquery)
+        )
+        .order_by(Lesson.updated_at.desc())
+    )
+    unreviewed_data = [
+        {"lesson_id": row[0].id, "lesson_title": row[0].title, "subject_name": row[1]}
+        for row in unreviewed_result.all()
+    ]
+
     return render_template("reviews/index.html", {
         "reviews": reviews_data,
+        "unreviewed_lessons": unreviewed_data,
         "user": user,
     })
 

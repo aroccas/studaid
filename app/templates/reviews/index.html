@@ -3,8 +3,36 @@
 {% block title %}My Reviews - {{ config.app_name }}{% endblock %}
 
 {% block content %}
-<h1>My Reviews</h1>
+<h1>Reviews</h1>
 
+{% if unreviewed_lessons %}
+<h2 style="color: #666; font-size: 1.2em; margin-top: 30px;">Unreviewed Lessons</h2>
+<p style="color: #666; margin-bottom: 15px;">Lessons you haven't reviewed yet</p>
+<table style="width: 100%; border-collapse: collapse; margin-bottom: 40px;">
+    <thead>
+        <tr style="text-align: left; border-bottom: 2px solid #ddd;">
+            <th style="padding: 10px;">Lesson</th>
+            <th style="padding: 10px;">Subject</th>
+            <th style="padding: 10px;">Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for lesson in unreviewed_lessons %}
+        <tr style="border-bottom: 1px solid #eee;">
+            <td style="padding: 10px;">
+                <a href="/lessons/{{ lesson.lesson_id }}">{{ lesson.lesson_title }}</a>
+            </td>
+            <td style="padding: 10px; color: #666;">{{ lesson.subject_name }}</td>
+            <td style="padding: 10px;">
+                <a href="/lessons/{{ lesson.lesson_id }}/review" class="btn btn-success">Start Review</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2 style="color: #666; font-size: 1.2em; margin-top: 30px;">Review History</h2>
 {% if reviews %}
 <table style="width: 100%; border-collapse: collapse;">
     <thead>

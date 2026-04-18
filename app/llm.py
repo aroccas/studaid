@@ -5,7 +5,26 @@ from app.config import get_settings
 settings = get_settings()
 
 
-async def generate_questions(lesson_content: str, count: int) -> list[dict]:
+async def generate_questions(
+    lesson_content: str,
+    count: int,
+    recent_questions: list[str] | None = None,
+    failed_qa_pairs: list[dict] | None = None,
+) -> list[dict]:
+    context_sections = ""
+
+    if recent_questions:
+        context_sections += "AVOID THESE RECENT QUESTIONS (generate different ones covering the same concepts but with different wording or focus):\n"
+        for i, q in enumerate(recent_questions, 1):
+            context_sections += f"{i}. {q}\n"
+        context_sections += "\n"
+
+    if failed_qa_pairs:
+        context_sections += "FOCUS ON THESE WEAK POINTS (common errors or misunderstandings students have with this material):\n"
+        for i, pair in enumerate(failed_qa_pairs, 1):
+            context_sections += f"{i}. Q: {pair['question']}\n   A: {pair['answer']}\n"
+        context_sections += "\n"
+
     prompt = f"""You are a helpful teaching assistant. Based on the following lesson content, generate {count} questions to test the learner's understanding.
 
 Return ONLY valid JSON in this exact format:
@@ -13,7 +32,7 @@ Return ONLY valid JSON in this exact format:
 
 Each question should test understanding of key concepts from the lesson. Make questions clear and specific. The correct_answer should be a complete, correct response.
 
-LESSON CONTENT:
+{context_sections if context_sections else ""}LESSON CONTENT:
 {lesson_content}
 
 Return ONLY the JSON, no additional text."""

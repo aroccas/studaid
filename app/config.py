@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     session_secret: str = "change-this-to-a-secure-random-string"
+    review_recent_questions_count: int = 5
+    review_failed_qa_count: int = 3
+    review_max_context_tokens: int = 8000
 
     class Config:
         env_file = ".env"
