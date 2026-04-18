@@ -7,6 +7,13 @@
 <p class="lesson-meta">Subject: <a href="/subjects/{{ lesson.subject.id }}">{{ lesson.subject.name }}</a></p>
 <div class="lesson-content">{{ lesson.content }}</div>
 
+{% if lesson.review_points %}
+<div class="lesson-review-points">
+    <h3>Custom Review Prompt</h3>
+    <p>{{ lesson.review_points }}</p>
+</div>
+{% endif %}
+
 <p class="lesson-meta">Created {{ lesson.created_at.strftime('%Y-%m-%d %H:%M') }} | Updated {{ lesson.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
 
 <div class="actions">

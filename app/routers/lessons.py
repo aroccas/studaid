@@ -118,6 +118,7 @@ async def update_lesson(
     lesson_id: int,
     title: str = Form(max_length=200),
     content: str = Form(),
+    review_points: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_user),
 ):
@@ -127,6 +128,7 @@ async def update_lesson(
         raise HTTPException(status_code=404, detail="Lesson not found")
     lesson.title = title.strip()
     lesson.content = content
+    lesson.review_points = review_points.strip() if review_points else None
     await db.commit()
     return RedirectResponse(url=f"/lessons/{lesson_id}", status_code=303)
 

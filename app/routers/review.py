@@ -134,6 +134,7 @@ async def start_review(
             question_count,
             recent_questions=recent_questions if recent_questions else None,
             failed_qa_pairs=failed_qa_pairs if failed_qa_pairs else None,
+            custom_instructions=lesson.review_points if lesson.review_points else None,
         )
     except Exception as e:
         session.status = "failed"

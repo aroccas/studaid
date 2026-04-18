@@ -10,8 +10,13 @@ async def generate_questions(
     count: int,
     recent_questions: list[str] | None = None,
     failed_qa_pairs: list[dict] | None = None,
+    custom_instructions: str | None = None,
 ) -> list[dict]:
     context_sections = ""
+
+    if custom_instructions:
+        context_sections += "CUSTOM REVIEWER INSTRUCTIONS:\n"
+        context_sections += f"{custom_instructions}\n\n"
 
     if recent_questions:
         context_sections += "AVOID THESE RECENT QUESTIONS (generate different ones covering the same concepts but with different wording or focus):\n"

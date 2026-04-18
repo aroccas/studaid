@@ -142,6 +142,7 @@ async def create_lesson_in_subject(
     subject_id: int,
     title: str = Form(max_length=200),
     content: str = Form(),
+    review_points: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_user),
 ):
@@ -149,7 +150,7 @@ async def create_lesson_in_subject(
     if not subject_obj:
         raise HTTPException(status_code=404, detail="Subject not found")
 
-    lesson = Lesson(user_id=user.id, subject_id=subject_obj.id, title=title.strip(), content=content)
+    lesson = Lesson(user_id=user.id, subject_id=subject_obj.id, title=title.strip(), content=content, review_points=review_points.strip() if review_points else None)
     db.add(lesson)
     await db.commit()
     await db.refresh(lesson)

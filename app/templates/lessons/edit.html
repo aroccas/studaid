@@ -16,6 +16,10 @@
         <label for="content">Content (Markdown supported)</label>
         <textarea id="content" name="content" required>{{ lesson.content }}</textarea>
     </div>
+    <div>
+        <label for="review_points">Custom Review Prompt</label>
+        <textarea id="review_points" name="review_points">{{ lesson.review_points or "" }}</textarea>
+    </div>
     <button type="submit" class="btn">Save Changes</button>
 </form>
 
