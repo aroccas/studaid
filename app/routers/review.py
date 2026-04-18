@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.orm import selectinload
 from app.database import get_db
-from app.models import Lesson, ReviewSession, Question, Answer, User
+from app.models import Lesson, ReviewSession, Question, Answer, User, Subject, SubjectShare
 from app.routers.auth import require_user
 from app.llm import generate_questions, grade_answer
 from datetime import datetime
@@ -31,7 +31,23 @@ async def start_review_form(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_user),
 ):
-    result = await db.execute(select(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
+    accessible_subquery = select(Subject.id).where(
+        or_(
+            Subject.user_id == user.id,
+            Subject.id.in_(select(SubjectShare.subject_id).where(SubjectShare.shared_with_user_id == user.id))
+        )
+    )
+
+    result = await db.execute(
+        select(Lesson)
+        .where(
+            Lesson.id == lesson_id,
+            or_(
+                Lesson.user_id == user.id,
+                Lesson.subject_id.in_(accessible_subquery)
+            )
+        )
+    )
     lesson = result.scalar_one_or_none()
     if not lesson:
         raise HTTPException(status_code=404, detail="Lesson not found")
@@ -46,7 +62,23 @@ async def start_review(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_user),
 ):
-    result = await db.execute(select(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
+    accessible_subquery = select(Subject.id).where(
+        or_(
+            Subject.user_id == user.id,
+            Subject.id.in_(select(SubjectShare.subject_id).where(SubjectShare.shared_with_user_id == user.id))
+        )
+    )
+
+    result = await db.execute(
+        select(Lesson)
+        .where(
+            Lesson.id == lesson_id,
+            or_(
+                Lesson.user_id == user.id,
+                Lesson.subject_id.in_(accessible_subquery)
+            )
+        )
+    )
     lesson = result.scalar_one_or_none()
     if not lesson:
         raise HTTPException(status_code=404, detail="Lesson not found")

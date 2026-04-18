@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, or_
 from sqlalchemy.orm import selectinload
 from app.database import get_db
-from app.models import Lesson, User, ReviewSession, Question
+from app.models import Lesson, User, ReviewSession, Question, Subject, SubjectShare
 from app.routers.auth import require_user
 from app.config import get_settings
 
@@ -47,14 +47,29 @@ async def get_lesson(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_user),
 ):
+    accessible_subquery = select(Subject.id).where(
+        or_(
+            Subject.user_id == user.id,
+            Subject.id.in_(select(SubjectShare.subject_id).where(SubjectShare.shared_with_user_id == user.id))
+        )
+    )
+
     result = await db.execute(
         select(Lesson)
-        .where(Lesson.id == lesson_id, Lesson.user_id == user.id)
+        .where(
+            Lesson.id == lesson_id,
+            or_(
+                Lesson.user_id == user.id,
+                Lesson.subject_id.in_(accessible_subquery)
+            )
+        )
         .options(selectinload(Lesson.subject), selectinload(Lesson.review_sessions).selectinload(ReviewSession.questions).selectinload(Question.answers))
     )
     lesson = result.scalar_one_or_none()
     if not lesson:
         raise HTTPException(status_code=404, detail="Lesson not found")
+
+    is_owner = lesson.user_id == user.id
 
     reviews_data = []
     for session in lesson.review_sessions:
@@ -75,6 +90,7 @@ async def get_lesson(
         "lesson": lesson,
         "reviews": reviews_data,
         "user": user,
+        "is_owner": is_owner,
     })
 
 

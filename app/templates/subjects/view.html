@@ -3,11 +3,11 @@
 {% block title %}{{ subject.name }} - {{ config.app_name }}{% endblock %}
 
 {% block content %}
-<h1>{{ subject.name }}</h1>
+<h1>{{ subject.name }}{% if not is_owner %}<span class="shared-badge">Shared with you</span>{% endif %}</h1>
 
 <p><a href="/subjects" class="btn btn-secondary">All Subjects</a></p>
 
-<p><a href="/subjects/{{ subject.name|urlencode }}/new" class="btn">Create {{ subject.name }} Lesson</a></p>
+<p><a href="/subjects/{{ subject.id }}/new" class="btn">Create {{ subject.name }} Lesson</a></p>
 
 {% if lessons %}
 <ul class="lesson-list">
@@ -17,15 +17,17 @@
         <div class="lesson-meta">Created {{ lesson.created_at.strftime('%Y-%m-%d %H:%M') }} | Updated {{ lesson.updated_at.strftime('%Y-%m-%d %H:%M') }}</div>
         <div class="actions">
             <a href="/lessons/{{ lesson.id }}/review" class="btn">Review</a>
+            {% if is_owner %}
             <a href="/lessons/{{ lesson.id }}/edit" class="btn btn-secondary">Edit</a>
-            <form action="/lessons/{{ lesson.id }}/delete" method="post" onsubmit="return confirm('Delete this lesson?');">
+            <form action="/lessons/{{ lesson.id }}/delete" method="post" onsubmit="return confirm('Delete this lesson?');" style="display:inline;">
                 <button type="submit" class="btn btn-danger">Delete</button>
             </form>
+            {% endif %}
         </div>
     </li>
     {% endfor %}
 </ul>
 {% else %}
-<p>No lessons in {{ subject.name }} yet. <a href="/subjects/{{ subject.name|urlencode }}/new">Create the first one</a></p>
+<p>No lessons in {{ subject.name }} yet. <a href="/subjects/{{ subject.id }}/new">Create the first one</a></p>
 {% endif %}
 {% endblock %}

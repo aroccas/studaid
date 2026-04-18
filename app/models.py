@@ -15,6 +15,7 @@ class User(Base):
     lessons: Mapped[list["Lesson"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     review_sessions: Mapped[list["ReviewSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     subjects: Mapped[list["Subject"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    shared_subjects: Mapped[list["SubjectShare"]] = relationship(back_populates="shared_with_user", cascade="all, delete-orphan")
 
 
 class Subject(Base):
@@ -27,6 +28,19 @@ class Subject(Base):
 
     user: Mapped["User"] = relationship(back_populates="subjects")
     lessons: Mapped[list["Lesson"]] = relationship(back_populates="subject", cascade="all, delete-orphan")
+    shares: Mapped[list["SubjectShare"]] = relationship(back_populates="subject", cascade="all, delete-orphan")
+
+
+class SubjectShare(Base):
+    __tablename__ = "subject_shares"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subject_id: Mapped[int] = mapped_column(ForeignKey("subjects.id"), nullable=False)
+    shared_with_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    subject: Mapped["Subject"] = relationship(back_populates="shares")
+    shared_with_user: Mapped["User"] = relationship(back_populates="shared_subjects")
 
 
 class Lesson(Base):

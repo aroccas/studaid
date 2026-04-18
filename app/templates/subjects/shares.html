@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Sharing: {{ subject.name }} - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<h1>Manage Sharing: {{ subject.name }}</h1>
+
+<p><a href="/subjects/{{ subject.id }}" class="btn btn-secondary">Back to {{ subject.name }}</a></p>
+
+<div class="card" style="margin-bottom: 20px;">
+    <h3>Share with another user</h3>
+    <form action="/subjects/{{ subject.id }}/share" method="post">
+        <div>
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autofocus placeholder="Enter username to share with">
+        </div>
+        <button type="submit" class="btn">Share</button>
+    </form>
+</div>
+
+{% if shares %}
+<h3>Shared with</h3>
+<ul class="lesson-list">
+    {% for share, shared_user in shares %}
+    <li>
+        <strong>{{ shared_user.username }}</strong>
+        <form action="/subjects/{{ subject.id }}/unshare/{{ shared_user.id }}" method="post" onsubmit="return confirm('Revoke access for {{ shared_user.username }}?');" style="display:inline;">
+            <button type="submit" class="btn btn-danger">Revoke Access</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>This subject is not shared with anyone yet.</p>
+{% endif %}
+{% endblock %}

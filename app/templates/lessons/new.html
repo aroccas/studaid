@@ -6,7 +6,7 @@
 <h1>{% if subject %}Create {{ subject.name }} Lesson{% else %}Create New Lesson{% endif %}</h1>
 
 {% if subject %}
-<form action="/subjects/{{ subject.name|urlencode }}/new" method="post">
+<form action="/subjects/{{ subject.id }}/new" method="post">
 {% else %}
 <form action="/lessons" method="post">
     <div>
@@ -25,5 +25,5 @@
     <button type="submit" class="btn">Create</button>
 </form>
 
-<p><a href="{% if subject %}/subjects/{{ subject.name|urlencode }}{% else %}/subjects{% endif %}">Back</a></p>
+<p><a href="{% if subject %}/subjects/{{ subject.id }}{% else %}/subjects{% endif %}">Back</a></p>
 {% endblock %}

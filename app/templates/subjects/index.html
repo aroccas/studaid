@@ -21,12 +21,15 @@
 
 {% if subjects %}
 <div class="subjects-grid">
-    {% for subject, lesson_count in subjects %}
+    {% for subject, lesson_count, is_owner in subjects %}
     <div class="subject-card">
-        <h2><a href="/subjects/{{ subject.name|urlencode }}">{{ subject.name }}</a></h2>
+        <h2><a href="/subjects/{{ subject.id }}">{{ subject.name }}</a>{% if not is_owner %}<span class="shared-badge">Shared</span>{% endif %}</h2>
         <p class="subject-meta">{{ lesson_count }} lesson{% if lesson_count != 1 %}s{% endif %}</p>
         <div class="actions">
-            <a href="/subjects/{{ subject.name|urlencode }}/new" class="btn">Create Lesson</a>
+            <a href="/subjects/{{ subject.id }}/new" class="btn">Create Lesson</a>
+            {% if is_owner %}
+            <a href="/subjects/{{ subject.id }}/shares" class="btn btn-secondary">Manage Sharing</a>
+            {% endif %}
         </div>
     </div>
     {% endfor %}

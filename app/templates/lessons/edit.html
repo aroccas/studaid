@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Edit Lesson</h1>
 
-<p class="lesson-meta">Subject: <a href="/subjects/{{ lesson.subject.name|urlencode }}">{{ lesson.subject.name }}</a></p>
+<p class="lesson-meta">Subject: <a href="/subjects/{{ lesson.subject.id }}">{{ lesson.subject.name }}</a></p>
 
 <form action="/lessons/{{ lesson.id }}/edit" method="post">
     <div>

@@ -4,17 +4,19 @@
 
 {% block content %}
 <h1>{{ lesson.title }}</h1>
-<p class="lesson-meta">Subject: <a href="/subjects/{{ lesson.subject.name|urlencode }}">{{ lesson.subject.name }}</a></p>
+<p class="lesson-meta">Subject: <a href="/subjects/{{ lesson.subject.id }}">{{ lesson.subject.name }}</a></p>
 <div class="lesson-content">{{ lesson.content }}</div>
 
 <p class="lesson-meta">Created {{ lesson.created_at.strftime('%Y-%m-%d %H:%M') }} | Updated {{ lesson.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
 
 <div class="actions">
     <a href="/lessons/{{ lesson.id }}/review" class="btn">Review This Lesson</a>
+    {% if is_owner %}
     <a href="/lessons/{{ lesson.id }}/edit" class="btn btn-secondary">Edit</a>
-    <form action="/lessons/{{ lesson.id }}/delete" method="post" onsubmit="return confirm('Delete this lesson?');">
+    <form action="/lessons/{{ lesson.id }}/delete" method="post" onsubmit="return confirm('Delete this lesson?');" style="display:inline;">
         <button type="submit" class="btn btn-danger">Delete</button>
     </form>
+    {% endif %}
 </div>
 
 {% if reviews %}
@@ -53,5 +55,5 @@
 </table>
 {% endif %}
 
-<p><a href="/subjects/{{ lesson.subject.name|urlencode }}">Back to {{ lesson.subject.name }}</a></p>
+<p><a href="/subjects/{{ lesson.subject.id }}">Back to {{ lesson.subject.name }}</a></p>
 {% endblock %}
