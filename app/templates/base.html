@@ -54,11 +54,15 @@
         <strong>{{ config.app_name }}</strong>
         {% if user %}
 <nav>
+            {% if user.is_admin %}
+            <a href="/admin">Admin</a>
+            {% else %}
             <a href="/">Dashboard</a>
             <a href="/subjects">Subjects</a>
             <a href="/reviews">Reviews</a>
+            {% endif %}
             <a href="/auth/logout">Logout</a>
-        </nav>
+</nav>
         {% endif %}
     </header>
     <main>

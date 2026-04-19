@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Admin - {{ config.app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>User Management</h1>
+    <p>Create and manage user accounts.</p>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <h2>Create New User</h2>
+
+    {% if error %}
+    <div class="flash flash-error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/admin/users" method="post" style="max-width: 400px;">
+        <div>
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" maxlength="50" required autofocus>
+        </div>
+        <div>
+            <label for="password">Temporary Password</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        <div>
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password" id="confirm_password" name="confirm_password" required>
+        </div>
+        <button type="submit" class="btn btn-success">Create User</button>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <h2>Existing Users</h2>
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="text-align: left; border-bottom: 2px solid #ddd;">
+                <th style="padding: 10px;">Username</th>
+                <th style="padding: 10px;">Role</th>
+                <th style="padding: 10px;">Created</th>
+                <th style="padding: 10px;">Password</th>
+                <th style="padding: 10px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 10px;">{{ u.username }}</td>
+                <td style="padding: 10px;">
+                    {% if u.is_admin %}
+                    <span style="background: #0066cc; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.85em;">Admin</span>
+                    {% else %}
+                    <span style="background: #666; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.85em;">User</span>
+                    {% endif %}
+                </td>
+                <td style="padding: 10px; color: #666;">{{ u.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td style="padding: 10px;">
+                    {% if u.force_password_change %}
+                    <span style="background: #cc3333; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.85em;">Must change</span>
+                    {% else %}
+                    <span style="background: #2e8b57; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.85em;">Set</span>
+                    {% endif %}
+                </td>
+                <td style="padding: 10px;">
+                    {% if not u.is_admin %}
+                    <form action="/admin/users/{{ u.id }}/delete" method="post" style="display: inline;" onsubmit="return confirm('Delete user {{ u.username }}?')">
+                        <button type="submit" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.85em;">Delete</button>
+                    </form>
+                    {% else %}
+                    <span style="color: #999;">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

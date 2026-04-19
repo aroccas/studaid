@@ -1,35 +1,30 @@
 {% extends "base.html" %}
 
-{% block title %}Register - {{ config.app_name }}{% endblock %}
+{% block title %}Create Admin Account - {{ config.app_name }}{% endblock %}
 
 {% block content %}
 <div class="card" style="max-width: 400px; margin: 50px auto;">
-    <h1>Register</h1>
-    <p>Create a new account to get started.</p>
+    <h1>Create Admin Account</h1>
+    <p>No admin account exists yet. Create one to get started.</p>
 
     {% if error %}
     <div class="flash flash-error">{{ error }}</div>
     {% endif %}
 
-    <form action="/auth/register" method="post">
+    <form action="/auth/create-admin" method="post">
         <div>
             <label for="username">Username</label>
             <input type="text" id="username" name="username" maxlength="50" required autofocus>
         </div>
         <div>
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" minlength="8" required>
-            <small style="color: #666;">At least 8 characters</small>
+            <input type="password" id="password" name="password" required>
         </div>
         <div>
             <label for="confirm_password">Confirm Password</label>
             <input type="password" id="confirm_password" name="confirm_password" required>
         </div>
-        <button type="submit" class="btn">Register</button>
+        <button type="submit" class="btn">Create Admin</button>
     </form>
-
-    <p style="margin-top: 20px; color: #666;">
-        Already have an account? <a href="/auth/login">Login</a>
-    </p>
 </div>
 {% endblock %}

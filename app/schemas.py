@@ -13,6 +13,22 @@ class UserCreate(UserBase):
 
 class UserResponse(UserBase):
     id: int
+    is_admin: bool
+    force_password_change: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class UserCreate(UserBase):
+    password: str = Field(min_length=8)
+
+
+class UserAdminResponse(UserBase):
+    id: int
+    is_admin: bool
+    force_password_change: bool
     created_at: datetime
 
     class Config:

@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, Depends
+from fastapi import FastAPI, Request, Depends, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.database import init_db, get_db
 from app.models import Lesson, ReviewSession, User
 from app.routers.auth import get_current_user
-from app.routers import lessons, review, auth, subjects
+from app.routers import lessons, review, auth, subjects, admin
 
 settings = get_settings()
 jinja_env = Environment(loader=FileSystemLoader("app/templates"))
@@ -34,6 +34,7 @@ app.include_router(auth.router)
 app.include_router(lessons.router)
 app.include_router(subjects.router)
 app.include_router(review.router)
+app.include_router(admin.router)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -41,6 +42,8 @@ async def dashboard(request: Request, db: AsyncSession = Depends(get_db)):
     user = await get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
 
     lessons_result = await db.execute(
         select(func.count(Lesson.id)).where(Lesson.user_id == user.id)

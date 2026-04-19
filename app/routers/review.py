@@ -5,7 +5,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.models import Lesson, ReviewSession, Question, Answer, User, Subject, SubjectShare
-from app.routers.auth import require_user
+from app.routers.auth import get_current_user
 from app.llm import generate_questions, grade_answer
 from datetime import datetime
 import json
@@ -67,8 +67,12 @@ async def start_review_form(
     request: Request,
     lesson_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     accessible_subquery = select(Subject.id).where(
         or_(
             Subject.user_id == user.id,
@@ -98,8 +102,10 @@ async def start_review(
     lesson_id: int,
     question_count: int = Form(default=5, ge=1, le=20),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
+    user: User = Depends(get_current_user),
 ):
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     accessible_subquery = select(Subject.id).where(
         or_(
             Subject.user_id == user.id,
@@ -153,8 +159,10 @@ async def start_review(
 async def list_reviews(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
+    user: User = Depends(get_current_user),
 ):
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(ReviewSession)
         .where(ReviewSession.user_id == user.id, ReviewSession.status == "completed")
@@ -215,8 +223,10 @@ async def get_past_review(
     request: Request,
     session_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
+    user: User = Depends(get_current_user),
 ):
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(ReviewSession)
         .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)
@@ -244,8 +254,10 @@ async def get_review_session(
     request: Request,
     session_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
+    user: User = Depends(get_current_user),
 ):
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(ReviewSession)
         .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)
@@ -277,8 +289,10 @@ async def submit_review(
     request: Request,
     session_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
+    user: User = Depends(get_current_user),
 ):
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(ReviewSession)
         .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)
@@ -324,8 +338,10 @@ async def get_review_results(
     request: Request,
     session_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
+    user: User = Depends(get_current_user),
 ):
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(ReviewSession)
         .where(ReviewSession.id == session_id, ReviewSession.user_id == user.id)

@@ -5,7 +5,7 @@ from sqlalchemy import select, delete, or_
 from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.models import Lesson, User, ReviewSession, Question, Subject, SubjectShare
-from app.routers.auth import require_user
+from app.routers.auth import get_current_user
 from app.config import get_settings
 
 settings = get_settings()
@@ -35,8 +35,12 @@ async def new_lesson_form(request: Request):
 async def create_lesson(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     return RedirectResponse(url="/subjects", status_code=303)
 
 
@@ -45,8 +49,12 @@ async def get_lesson(
     request: Request,
     lesson_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     accessible_subquery = select(Subject.id).where(
         or_(
             Subject.user_id == user.id,
@@ -99,8 +107,12 @@ async def edit_lesson_form(
     request: Request,
     lesson_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(Lesson)
         .where(Lesson.id == lesson_id, Lesson.user_id == user.id)
@@ -120,8 +132,12 @@ async def update_lesson(
     content: str = Form(),
     review_points: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(select(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
     lesson = result.scalar_one_or_none()
     if not lesson:
@@ -138,8 +154,12 @@ async def delete_lesson(
     request: Request,
     lesson_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(delete(Lesson).where(Lesson.id == lesson_id, Lesson.user_id == user.id))
     await db.commit()
     return RedirectResponse(url="/subjects", status_code=303)

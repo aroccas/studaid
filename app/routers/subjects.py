@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_, delete, sql
 from app.database import get_db
 from app.models import Lesson, User, Subject, SubjectShare
-from app.routers.auth import require_user
+from app.routers.auth import get_current_user
 from app.config import get_settings
 
 settings = get_settings()
@@ -56,8 +56,12 @@ router = APIRouter()
 async def list_subjects(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(Subject, func.count(Lesson.id).label("lesson_count"), sql.expression.true().label("is_owner"))
         .outerjoin(Lesson, Subject.id == Lesson.subject_id)
@@ -87,8 +91,12 @@ async def create_subject(
     request: Request,
     subject: str = Form(max_length=100),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     existing = await db.execute(
         select(Subject).where(Subject.user_id == user.id, Subject.name == subject.strip())
     )
@@ -106,8 +114,12 @@ async def view_subject(
     request: Request,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     subject_obj = await get_subject_by_id_or_404(db, subject_id, user.id)
     if not subject_obj:
         raise HTTPException(status_code=404, detail="Subject not found")
@@ -128,8 +140,12 @@ async def new_lesson_in_subject_form(
     request: Request,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     subject_obj = await get_subject_by_id_or_404(db, subject_id, user.id)
     if not subject_obj:
         raise HTTPException(status_code=404, detail="Subject not found")
@@ -144,8 +160,12 @@ async def create_lesson_in_subject(
     content: str = Form(),
     review_points: str = Form(default=""),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     subject_obj = await get_subject_by_id_or_404(db, subject_id, user.id)
     if not subject_obj:
         raise HTTPException(status_code=404, detail="Subject not found")
@@ -161,8 +181,12 @@ async def create_lesson_in_subject(
 async def list_shared_subjects(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     result = await db.execute(
         select(Subject, func.count(Lesson.id).label("lesson_count"), sql.expression.false().label("is_owner"))
         .select_from(Subject)
@@ -181,8 +205,12 @@ async def list_subject_shares(
     request: Request,
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     subject_obj = await get_subject_by_id_or_404(db, subject_id, user.id)
     if not subject_obj:
         raise HTTPException(status_code=404, detail="Subject not found")
@@ -206,8 +234,12 @@ async def share_subject(
     subject_id: int,
     username: str = Form(),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     subject_obj = await get_subject_by_id_or_404(db, subject_id, user.id)
     if not subject_obj:
         raise HTTPException(status_code=404, detail="Subject not found")
@@ -245,8 +277,12 @@ async def unshare_subject(
     subject_id: int,
     user_id: int,
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_user),
 ):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
     subject_obj = await get_subject_by_id_or_404(db, subject_id, user.id)
     if not subject_obj:
         raise HTTPException(status_code=404, detail="Subject not found")
