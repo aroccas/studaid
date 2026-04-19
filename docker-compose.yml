@@ -1,15 +1,12 @@
 version: '3.8'
 
 services:
-  app:
-    build: .
+  studaid:
+    image: localhost/studaid
+    container_name: studaid
     ports:
       - "8000:8000"
-    environment:
-      - DATABASE_URL=sqlite+aiosqlite:///./studaid.db
-      - LLM_BASE_URL=${LLM_BASE_URL}
-      - LLM_API_KEY=${LLM_API_KEY}
-      - LLM_MODEL=${LLM_MODEL:-gpt-4o-mini}
+    env_file: .env
     volumes:
-      - .:/app
+      - ./data:/app/data
     restart: unless-stopped
