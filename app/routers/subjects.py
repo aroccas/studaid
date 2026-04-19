@@ -109,6 +109,29 @@ async def create_subject(
     return RedirectResponse(url="/subjects", status_code=303)
 
 
+@router.get("/subjects/shared", response_class=HTMLResponse)
+async def list_shared_subjects(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    user = await get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/auth/login", status_code=303)
+    if user.is_admin:
+        return RedirectResponse(url="/admin", status_code=303)
+    result = await db.execute(
+        select(Subject, func.count(Lesson.id).label("lesson_count"), sql.expression.false().label("is_owner"))
+        .select_from(Subject)
+        .join(SubjectShare, Subject.id == SubjectShare.subject_id)
+        .outerjoin(Lesson, Subject.id == Lesson.subject_id)
+        .where(SubjectShare.shared_with_user_id == user.id)
+        .group_by(Subject.id)
+        .order_by(Subject.name)
+    )
+    shared = result.all()
+    return render_template("subjects/shared.html", {"subjects": shared, "user": user})
+
+
 @router.get("/subjects/{subject_id}", response_class=HTMLResponse)
 async def view_subject(
     request: Request,
@@ -175,29 +198,6 @@ async def create_lesson_in_subject(
     await db.commit()
     await db.refresh(lesson)
     return RedirectResponse(url=f"/lessons/{lesson.id}", status_code=303)
-
-
-@router.get("/subjects/shared", response_class=HTMLResponse)
-async def list_shared_subjects(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-):
-    user = await get_current_user(request, db)
-    if not user:
-        return RedirectResponse(url="/auth/login", status_code=303)
-    if user.is_admin:
-        return RedirectResponse(url="/admin", status_code=303)
-    result = await db.execute(
-        select(Subject, func.count(Lesson.id).label("lesson_count"), sql.expression.false().label("is_owner"))
-        .select_from(Subject)
-        .join(SubjectShare, Subject.id == SubjectShare.subject_id)
-        .outerjoin(Lesson, Subject.id == Lesson.subject_id)
-        .where(SubjectShare.shared_with_user_id == user.id)
-        .group_by(Subject.id)
-        .order_by(Subject.name)
-    )
-    shared = result.all()
-    return render_template("subjects/shared.html", {"subjects": shared, "user": user})
 
 
 @router.get("/subjects/{subject_id}/shares", response_class=HTMLResponse)
