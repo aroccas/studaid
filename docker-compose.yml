@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   studaid:
-    image: localhost/studaid
+    image: ghcr.io/aroccas/studaid
     container_name: studaid
     ports:
       - "8000:8000"
