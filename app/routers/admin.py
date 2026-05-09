@@ -6,17 +6,7 @@ from app.database import get_db
 from app.models import User
 from app.routers.auth import require_admin
 from app.utils.auth import hash_password
-from app.config import get_settings
-
-settings = get_settings()
-
-from jinja2 import Environment, FileSystemLoader
-jinja_env = Environment(loader=FileSystemLoader("app/templates"))
-
-
-def render_template(template_name: str, context: dict) -> str:
-    template = jinja_env.get_template(template_name)
-    return template.render(context, config=settings)
+from app.templating import render_template
 
 
 router = APIRouter()

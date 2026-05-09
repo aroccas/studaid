@@ -5,16 +5,7 @@ from sqlalchemy import select, func, or_, delete, sql
 from app.database import get_db
 from app.models import Lesson, User, Subject, SubjectShare
 from app.routers.auth import get_current_user
-from app.config import get_settings
-
-settings = get_settings()
-from jinja2 import Environment, FileSystemLoader
-jinja_env = Environment(loader=FileSystemLoader("app/templates"))
-
-
-def render_template(template_name: str, context: dict) -> str:
-    template = jinja_env.get_template(template_name)
-    return template.render(context, config=settings)
+from app.templating import render_template
 
 
 async def get_accessible_subject_ids(db: AsyncSession, user_id: int) -> list[int]:

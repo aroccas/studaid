@@ -5,7 +5,7 @@
 {% block content %}
 <h1>{{ lesson.title }}</h1>
 <p class="lesson-meta">Subject: <a href="/subjects/{{ lesson.subject.id }}">{{ lesson.subject.name }}</a></p>
-<div class="lesson-content">{{ lesson.content }}</div>
+<div class="lesson-content">{{ lesson.content | markdown | safe }}</div>
 
 {% if lesson.review_points %}
 <div class="lesson-review-points">

@@ -7,7 +7,7 @@
 
 <div class="card">
     <h2>Lesson Content Preview</h2>
-    <div class="lesson-content">{{ lesson.content[:500] }}{% if lesson.content|length > 500 %}...{% endif %}</div>
+    <div class="lesson-content" style="max-height:300px; overflow:hidden">{{ lesson.content | markdown | safe }}</div>
 </div>
 
 <form action="/lessons/{{ lesson.id }}/review" method="post">

@@ -6,20 +6,14 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
-from jinja2 import Environment, FileSystemLoader
 from app.config import get_settings
 from app.database import init_db, get_db
 from app.models import Lesson, ReviewSession, User
 from app.routers.auth import get_current_user
 from app.routers import lessons, review, auth, subjects, admin
+from app.templating import render_template
 
 settings = get_settings()
-jinja_env = Environment(loader=FileSystemLoader("app/templates"))
-
-
-def render_template(template_name: str, context: dict) -> str:
-    template = jinja_env.get_template(template_name)
-    return template.render(context, config=settings)
 
 
 @asynccontextmanager

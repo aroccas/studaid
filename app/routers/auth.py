@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.database import get_db
 from app.models import User
+from app.templating import render_template
 from app.utils.auth import hash_password, verify_password
 
 router = APIRouter()
@@ -36,13 +37,6 @@ async def require_admin(user: User = Depends(require_user)) -> User:
         raise HTTPException(status_code=403, detail="Admin access required")
     return user
 
-
-def render_template(template_name: str, context: dict):
-    from starlette.templating import Jinja2Templates
-    from app.config import get_settings
-    templates = Jinja2Templates(directory="app/templates")
-    context["config"] = get_settings()
-    return templates.TemplateResponse(template_name, context)
 
 
 async def check_admin_exists(db: AsyncSession) -> bool:

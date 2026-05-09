@@ -9,19 +9,12 @@ from app.routers.auth import get_current_user
 from app.llm import generate_questions, grade_answer
 from datetime import datetime
 import json
+from app.templating import render_template
 from app.config import get_settings
-
-settings = get_settings()
-from jinja2 import Environment, FileSystemLoader
-jinja_env = Environment(loader=FileSystemLoader("app/templates"))
-
-
-def render_template(template_name: str, context: dict) -> str:
-    template = jinja_env.get_template(template_name)
-    return template.render(context, config=settings)
 
 
 async def get_review_context(db: AsyncSession, user_id: int, lesson_id: int) -> tuple[list[str], list[dict]]:
+    settings = get_settings()
     recent_questions: list[str] = []
     failed_qa_pairs: list[dict] = []
 

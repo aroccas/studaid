@@ -8,7 +8,7 @@
 
 <div class="card">
     <h2>Lesson Content</h2>
-    <div class="lesson-content">{{ lesson.content }}</div>
+    <div class="lesson-content">{{ lesson.content | markdown | safe }}</div>
 </div>
 
 <form id="review-form" method="post" action="/review/{{ review_session.id }}">
